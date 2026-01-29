@@ -1,0 +1,60 @@
+services:
+  db:
+    image: ${REGISTRY_PREFIX}postgres:18
+    user: "1001:1001"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - TZ=Europe/Berlin
+    healthcheck:
+      test: pg_isready -U postgres -h localhost
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - db_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  pgadmin:
+    image: ${REGISTRY_PREFIX}dpage/pgadmin4:latest
+    entrypoint: [/bin/sh]
+    command:
+      - -c
+      - |
+        cat <<EOF > /tmp/servers.json
+        {
+          "Servers": {
+            "1": {
+              "Name": "Mrija-Manager",
+              "Group": "Servers",
+              "Port": 5432,
+              "Username": "${POSTGRES_USER}",
+              "PasswordExecCommand": "echo '${POSTGRES_PASSWORD}'",
+              "Host": "db",
+              "SSLMode": "prefer",
+              "MaintenanceDB": "postgres"
+            }
+          }
+        }
+        EOF
+        exec /entrypoint.sh
+    environment:
+      - PGADMIN_SERVER_JSON_FILE=/tmp/servers.json
+      - PGADMIN_DEFAULT_EMAIL=1@1.com
+      - PGADMIN_DEFAULT_PASSWORD=1
+      - PGADMIN_DISABLE_POSTFIX=true
+      - PGADMIN_CONFIG_SERVER_MODE=False
+      - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+      - TZ=Europe/Berlin
+    depends_on:
+      db:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pgadmin.rule=Host(`pgadmin.localhost`)"
+      - "traefik.http.routers.pgadmin.entrypoints=web"
+
+volumes:
+  db_data:

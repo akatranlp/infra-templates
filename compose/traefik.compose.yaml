@@ -1,0 +1,20 @@
+services:
+  reverse-proxy:
+    image: ${REGISTRY_PREFIX}traefik:3.6
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entryPoints.web.address=:3000"
+    ports:
+      - "127.0.0.1:3000:3000/tcp"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.localhost`)"
+      - "traefik.http.routers.traefik.entrypoints=web"
+      - "traefik.http.routers.traefik.service=traefik"
+      - "traefik.http.services.traefik.loadbalancer.server.port=8080"

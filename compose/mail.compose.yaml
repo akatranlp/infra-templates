@@ -1,0 +1,21 @@
+services:
+  mail:
+    image: ${REGISTRY_PREFIX}axllent/mailpit:v1.28
+    user: "1001:1001"
+    ports:
+      - "127.0.0.1:1025:1025"
+    environment:
+      - MP_SMTP_AUTH_ACCEPT_ANY=1
+      - MP_SMTP_AUTH_ALLOW_INSECURE=1
+      - TZ=Europe/Berlin
+    healthcheck:
+      test: wget http://localhost:8025/readyz -O - &>/dev/null
+      interval: 2s
+      timeout: 10s
+      retries: 5
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.mailpit.rule=Host(`mail.localhost`)"
+      - "traefik.http.routers.mailpit.entrypoints=web"
+      - "traefik.http.routers.mailpit.service=mailpit"
+      - "traefik.http.services.mailpit.loadbalancer.server.port=8025"
